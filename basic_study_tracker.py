@@ -6,14 +6,15 @@ Run with: python basic_study_tracker.py
 
 This application helps students monitor their study habits by collecting study
 session data, analyzing it with Pandas, and visualizing progress with Matplotlib.
-It includes both rule-based and SVM-based risk assessment to determine if you are
-on track with your study goals, and can optionally provide AI-powered study tips.
+It includes both rule-based and SVM-b2ased risk assessment to determine if you are
+on track with your study go2als, and can optionally provide AI-powered study tips.
 
 The LangChain Q&A feature is optional and requires an OPENAI_API_KEY environment
 variable (or set in a .env file).
 """
 
 import os
+os.environ.setdefault("LANGCHAIN_TRACING_V2", "false")
 from datetime import datetime
 
 import matplotlib.pyplot as plt
@@ -162,18 +163,11 @@ def get_sessions() -> list[Session]:
     return sessions
 
 
-def load_test_data() -> dict:
-    """Generates test data for a single user with 5 study sessions.
+import random
 
-    Returns a dictionary containing student info and their sessions,
-    allowing the user to skip manual data entry.
-    """
-    return {
-        "student": {
-            "name": "Alice Johnson",
-            "course": "Computer Science 101",
-            "target_weekly_hours": 10.0,
-        },
+_TEST_USERS = [
+    {
+        "student": {"name": "Alice Johnson", "course": "Computer Science 101", "target_weekly_hours": 10.0},
         "sessions": [
             {"date": "2025-01-06", "duration_hours": 2.0, "topic": "Python Basics"},
             {"date": "2025-01-07", "duration_hours": 1.5, "topic": "Data Structures"},
@@ -181,7 +175,37 @@ def load_test_data() -> dict:
             {"date": "2025-01-09", "duration_hours": 0.5, "topic": "Database Design"},
             {"date": "2025-01-10", "duration_hours": 4.0, "topic": "Web Development"},
         ],
-    }
+    },
+    {
+        "student": {"name": "Bob Martinez", "course": "Data Science 200", "target_weekly_hours": 12.0},
+        "sessions": [
+            {"date": "2025-02-03", "duration_hours": 3.0, "topic": "Statistics Review"},
+            {"date": "2025-02-04", "duration_hours": 2.5, "topic": "Linear Regression"},
+            {"date": "2025-02-05", "duration_hours": 1.0, "topic": "Pandas DataFrames"},
+            {"date": "2025-02-06", "duration_hours": 2.0, "topic": "Data Cleaning"},
+        ],
+    },
+    {
+        "student": {"name": "Carol Chen", "course": "Mathematics 150", "target_weekly_hours": 8.0},
+        "sessions": [
+            {"date": "2025-03-10", "duration_hours": 1.5, "topic": "Calculus Integration"},
+            {"date": "2025-03-11", "duration_hours": 2.0, "topic": "Linear Algebra"},
+            {"date": "2025-03-12", "duration_hours": 1.0, "topic": "Probability Theory"},
+        ],
+    },
+]
+
+
+def load_test_data() -> dict:
+    """Randomly selects and returns test data for one user.
+
+    Returns a dictionary containing student info and their sessions (3-5),
+    allowing the user to skip manual data entry. A different user may be
+    selected each time the application is run.
+    """
+    data = random.choice(_TEST_USERS)
+    print(f"Randomly selected test user: {data['student']['name']}")
+    return data
 
 
 def analyze_sessions(sessions: list[Session]) -> pd.DataFrame:
@@ -261,25 +285,24 @@ def langchain_study_tip():
     """Uses LangChain to generate a study tip if OPENAI_API_KEY is available."""
     try:
         from dotenv import load_dotenv
-
         load_dotenv()
-    except ImportError:
+    except Exception:
         pass
 
     try:
         from langchain.chains import LLMChain
         from langchain.prompts import PromptTemplate
         from langchain_openai import OpenAI
-    except ImportError:
+    except Exception:
         print("Skipping LangChain Q&A: langchain is not installed.")
         return
 
-    try:
-        api_key = os.environ.get("OPENAI_API_KEY")
-        if not api_key:
-            print("Skipping LangChain Q&A: OPENAI_API_KEY not found.")
-            return
+    api_key = os.environ.get("OPENAI_API_KEY")
+    if not api_key:
+        print("Skipping LangChain Q&A: OPENAI_API_KEY not found.")
+        return
 
+    try:
         prompt = PromptTemplate(
             input_variables=["question"],
             template="{question}",
@@ -288,6 +311,8 @@ def langchain_study_tip():
         chain = LLMChain(llm=llm, prompt=prompt)
         response = chain.run("Give me one study tip to stay consistent.")
         print(f"Study Tip: {response}")
+    except ConnectionRefusedError:
+        print("Skipping LangChain Q&A: could not connect to OpenAI API.")
     except Exception as e:
         print(f"LangChain error: {e}")
 
