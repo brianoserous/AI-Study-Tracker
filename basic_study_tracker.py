@@ -207,9 +207,16 @@ def plot_sessions(df: pd.DataFrame):
     plt.ylabel("Hours Studied")
     plt.title("Study Sessions Overview")
     try:
+        plt.savefig("study_sessions.png")
+        print("Chart saved to study_sessions.png")
+    except Exception:
+        pass
+    try:
         plt.show()
     except Exception:
         pass
+    finally:
+        plt.close("all")
 
 
 def check_risk_rule_based(total_hours: float, target_hours: float) -> str:
